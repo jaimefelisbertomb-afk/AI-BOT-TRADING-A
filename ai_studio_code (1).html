@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05051e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Velas · Painel de Trading</title>
+<style>
+:root{
+  --bg:#040418;--bg2:#070726;--ink:#f6eff9;--dim:#a298bf;--acc:#b480ff;--acc2:#60a5fa;
+  --glass:rgba(255,255,255,.055);--glass-hi:rgba(255,255,255,.095);--line:rgba(255,255,255,.12);
+  --up:#4ade80;--dn:#f87171;--warn:#fbbf24;color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+  font-family:Inter,-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.bgf{position:fixed;inset:0;z-index:-2;background:var(--bg2);overflow:hidden}
+.bgf::before,.bgf::after{
+  content:"";position:absolute;width:140vw;height:140vh;left:-20vw;top:-20vh;
+  background:radial-gradient(45% 38% at 80% 15%,rgba(124,58,237,.36),transparent 65%),
+    radial-gradient(42% 38% at 15% 65%,rgba(37,99,235,.28),transparent 65%),
+    radial-gradient(40% 34% at 85% 90%,rgba(180,128,255,.26),transparent 65%);
+  animation:auroraShift 18s ease-in-out infinite alternate;will-change:transform;
+}
+.bgf::after{
+  background:radial-gradient(35% 30% at 30% 20%,rgba(74,222,128,.08),transparent 65%),
+    radial-gradient(38% 32% at 70% 60%,rgba(96,165,250,.14),transparent 65%);
+  animation-duration:24s;animation-direction:alternate-reverse;
+}
+.gridbg{
+  position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:42px 42px;mask-image:radial-gradient(ellipse at 50% 30%,#000 35%,transparent 85%);
+}
+@keyframes auroraShift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-3%,2%,0) scale(1.06)}}
+
+main{max-width:600px;margin:0 auto;padding:20px 16px 128px;position:relative}
+.glass{
+  position:relative;background:linear-gradient(155deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
+  border:1px solid var(--line);border-radius:26px;padding:20px;
+  backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);
+  box-shadow:0 16px 40px -18px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.12);
+  margin-bottom:14px;transition:border-color .25s,transform .25s;
+}
+.glass:hover{border-color:rgba(255,255,255,.18)}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.2px}
+.logo svg{filter:drop-shadow(0 0 10px rgba(180,128,255,.45))}
+.hdr-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;
+  padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--dim);transition:all .25s;
+}
+.pill.on{color:var(--up);border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
+.pill.off{color:var(--dn);border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.08)}
+.pill.warn{color:var(--warn);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.08)}
+.pulse{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.on .pulse{animation:pulseDot 1.8s ease-out infinite}
+@keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+
+h1{
+  font-size:44px;font-weight:700;margin:6px 0 4px;letter-spacing:-1.6px;line-height:1.05;
+  background:linear-gradient(135deg,#fff 30%,#d8b4fe 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+h2{font-size:17px;margin:0 0 6px;font-weight:600;letter-spacing:-.2px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sub{color:var(--dim);font-size:13.5px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.row{display:flex;gap:10px;margin-top:16px}
+.row.wrap{flex-wrap:wrap}.row.wrap button{min-width:calc(50% - 5px)}
+
+button{
+  font:inherit;cursor:pointer;border:0;border-radius:99px;padding:13px 18px;font-weight:600;font-size:14.5px;flex:1;
+  transition:transform .16s cubic-bezier(.2,.8,.2,1),background .2s,box-shadow .2s,opacity .2s;
+}
+button:hover:not(:disabled){transform:translateY(-1px)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.42;cursor:not-allowed}
+.b1{background:linear-gradient(135deg,#c084fc,#9333ea);color:#fff;box-shadow:0 8px 22px -6px rgba(168,85,247,.55)}
+.b1:hover:not(:disabled){box-shadow:0 10px 26px -4px rgba(168,85,247,.7)}
+.b2{background:var(--glass);color:var(--ink);border:1px solid var(--line)}
+.b2:hover:not(:disabled){background:var(--glass-hi)}
+.b3{background:rgba(248,113,113,.14);color:var(--dn);border:1px solid rgba(248,113,113,.42)}
+.b3:hover:not(:disabled){background:rgba(248,113,113,.24)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));border-radius:99px;transition:width .65s cubic-bezier(.2,.8,.2,1)}
+
+.v{display:none}.v.act{display:block;animation:tabIn .32s cubic-bezier(.16,1,.3,1)}
+@keyframes tabIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat-box{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:12px 14px}
+.k{font-size:12px;color:var(--dim)}
+.n{font-size:20px;font-weight:700;margin-top:3px;letter-spacing:-.4px}
+
+.li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}
+.li:first-child{border-top:0}
+.li small{display:block;color:var(--dim);font-size:12px;margin-top:3px;line-height:1.4}
+
+.vote{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.vote:last-child{border-bottom:0}.vote span:first-child{flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--dim)}
+.dot.l{background:var(--up);box-shadow:0 0 8px rgba(74,222,128,.55)}
+.dot.s{background:var(--dn);box-shadow:0 0 8px rgba(248,113,113,.55)}
+
+label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
+input,select,textarea{
+  width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);
+  border-radius:16px;padding:12px 14px;color:var(--ink);font:inherit;transition:border-color .2s,background .2s;
+}
+input:focus,select:focus,textarea:focus{background:rgba(255,255,255,.08);border-color:var(--acc)}
+select option{background:#0b0b28;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.note{font-size:13px;color:var(--dim);line-height:1.5}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip{flex:none;padding:6px 12px;font-size:12px;font-weight:600;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--dim)}
+.chip.act{background:rgba(180,128,255,.22);border-color:var(--acc);color:var(--ink)}
+
+nav{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  display:flex;gap:3px;padding:7px;border-radius:99px;
+  background:rgba(14,12,44,.75);border:1px solid rgba(255,255,255,.15);
+  backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);
+  box-shadow:0 18px 40px -10px rgba(0,0,0,.75);width:calc(100% - 24px);max-width:440px;z-index:8;
+}
+nav button{
+  background:none;color:var(--dim);flex:1;padding:8px 2px;font-size:10.5px;font-weight:500;
+  display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:99px;
+}
+nav button.act{color:#fff;background:rgba(180,128,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+
+#login{
+  position:fixed;inset:0;z-index:30;overflow-y:auto;
+  background:radial-gradient(80% 60% at 50% 10%,rgba(124,58,237,.4),transparent 65%),
+    radial-gradient(60% 50% at 10% 90%,rgba(37,99,235,.32),transparent 65%),#030315;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:24px 18px calc(22px + env(safe-area-inset-bottom,0px));transition:opacity .35s,visibility .35s;
+}
+#login.hide{opacity:0;visibility:hidden;pointer-events:none}
+#login .glass{background:rgba(10,9,36,.78);margin:0 auto;max-width:430px;width:100%;padding:24px}
+.hero-candles{display:flex;align-items:flex-end;justify-content:center;gap:14px;height:64px;margin-bottom:12px}
+.hc{width:14px;border-radius:4px;position:relative;animation:candleFloat 3.6s ease-in-out infinite}
+.hc::before{content:"";position:absolute;left:50%;transform:translateX(-50%);width:2px;top:-10px;bottom:-10px;background:currentColor;opacity:.6}
+.hc:nth-child(1){height:26px;background:var(--up);color:var(--up);animation-delay:0s}
+.hc:nth-child(2){height:42px;background:var(--acc);color:var(--acc);animation-delay:.35s}
+.hc:nth-child(3){height:22px;background:var(--dn);color:var(--dn);animation-delay:.7s}
+.hc:nth-child(4){height:48px;background:var(--up);color:var(--up);animation-delay:1.05s}
+@keyframes candleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.shake{animation:shake .38s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:48px}
+.pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;border-radius:50%;background:transparent;color:var(--dim);display:grid;place-items:center}
+
+.split{display:flex;height:11px;border-radius:99px;overflow:hidden;margin:14px 0 10px;background:rgba(255,255,255,.07)}
+.split i{display:block;height:100%;transition:width .55s ease}
+.msg{padding:11px 14px;border-radius:18px;margin:8px 0;font-size:14px;line-height:1.5;white-space:pre-wrap;animation:tabIn .25s ease}
+.msg.u{background:rgba(180,128,255,.2);border:1px solid rgba(180,128,255,.35);margin-left:28px}
+.msg.a{background:rgba(255,255,255,.06);border:1px solid var(--line);margin-right:28px}
+
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ag{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:20px;padding:13px;cursor:pointer;transition:border-color .3s,background .3s,transform .2s,opacity .3s}
+.ag:hover{border-color:rgba(255,255,255,.24);transform:translateY(-1px)}
+.ag b{display:block;font-size:13.5px}.ag small.k{display:block;margin:2px 0 6px}
+.ag .txt{font-size:12px;line-height:1.45;color:var(--dim);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin-top:6px}
+.ag.open .txt{-webkit-line-clamp:unset;display:block}
+.ag.on{border-color:var(--acc);background:rgba(180,128,255,.12)}.ag.idle{opacity:.52}
+.vt{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid var(--line);margin:2px 4px 2px 0}
+.vt.e{color:var(--up);border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
+.vt.n{color:var(--dn);border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.08)}
+.vt.z{color:var(--dim)}
+.out{font-size:28px;font-weight:700;letter-spacing:.4px;margin:12px 0 3px}
+.out.ok{color:var(--up)}.out.no{color:var(--dn)}.out.wt{color:#ffd166}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(180,128,255,.6)}100%{box-shadow:0 0 0 14px rgba(180,128,255,0)}}
+.ag.live{animation:ping 1.5s ease-out 1}
+
+.diag-item{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.04);margin-top:8px;font-size:13px}
+.curve-wrap{margin-top:12px;padding:12px;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.curve-wrap svg{width:100%;height:110px;display:block}
+
+#toast{
+  position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-18px);opacity:0;pointer-events:none;z-index:40;
+  padding:10px 18px;border-radius:99px;font-size:13.5px;font-weight:600;background:rgba(15,13,44,.92);border:1px solid rgba(180,128,255,.45);
+  color:var(--ink);backdrop-filter:blur(16px);box-shadow:0 12px 30px rgba(0,0,0,.55);transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(min-width:900px){
+  main{max-width:1100px;padding-left:214px;padding-top:26px}
+  nav{left:18px;top:92px;bottom:auto;transform:none;flex-direction:column;width:168px;max-width:none;border-radius:26px;padding:10px}
+  nav button{flex-direction:row;justify-content:flex-start;gap:11px;padding:12px 14px;font-size:14px}
+  .v.act{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}.wide{grid-column:1/-1}
+}
+@media(max-width:460px){.agrid{grid-template-columns:1fr}nav button{font-size:9.6px}h1{font-size:38px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+<div class="bgf"></div>
+<div class="gridbg"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="login">
+  <div class="glass" id="loginCard">
+    <div class="hero-candles" aria-hidden="true"><div class="hc"></div><div class="hc"></div><div class="hc"></div><div class="hc"></div></div>
+    <div class="logo" style="justify-content:center;font-size:22px;margin-bottom:6px">Velas</div>
+    <p class="note" style="margin:0 0 6px;text-align:center">Entra no teu servidor. A palavra-passe da corretora não é pedida aqui.</p>
+    <label for="iu">Endereço do servidor</label>
+    <input id="iu" autocomplete="off" spellcheck="false" placeholder="https://...">
+    <label for="it">Token de acesso (API_TOKEN)</label>
+    <div class="pw-wrap">
+      <input id="it" type="password" autocomplete="off" placeholder="Cola o API_TOKEN gerado pelo servidor">
+      <button type="button" class="pw-eye" id="eye" aria-label="Mostrar token">👁</button>
+    </div>
+    <label for="ic">Código 2FA (deixa vazio se não ativaste)</label>
+    <input id="ic" inputmode="numeric" autocomplete="one-time-code" placeholder="6 dígitos">
+    <div class="row"><button class="b1" id="go">Entrar no painel</button></div>
+    <p class="note" id="err" style="margin:12px 0 0;color:var(--dn);text-align:center"></p>
+    <details style="margin-top:12px;border-top:1px solid rgba(255,255,255,.1);padding-top:10px">
+      <summary class="note" style="cursor:pointer;text-align:center">Onde encontro o token de acesso?</summary>
+      <p class="note" style="margin:8px 0 0;font-size:12px">
+        Não precisas de criar este token à mão: no <b>Render</b>, abre o teu serviço &gt; <b>Environment</b> &gt; copia o valor de <b>API_TOKEN</b>.
+        Se estiveres a correr no PC sem token, o servidor imprime o token automático nos logs.
+      </p>
+    </details>
+  </div>
+</div>
+
+<main>
+  <header>
+    <div class="logo">
+      <svg width="28" height="28" viewBox="0 0 26 26">
+        <rect x="5" y="9" width="6" height="11" rx="1.5" fill="#f8e7f1"/><path d="M8 5v4M8 20v3" stroke="#f8e7f1" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="15" y="4" width="6" height="11" rx="1.5" fill="#b480ff"/><path d="M18 1v3M18 15v4" stroke="#b480ff" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span>Velas</span>
+    </div>
+    <div class="hdr-r">
+      <select id="acsel" hidden style="width:auto;padding:5px 12px;border-radius:99px;font-size:12px"></select>
+      <span class="pill" id="mode">–</span>
+      <span class="pill" id="st"><i class="pulse"></i><span>–</span></span>
+    </div>
+  </header>
+
+  <div class="glass wide" id="warn" hidden style="border-color:rgba(248,113,113,.55);background:rgba(248,113,113,.08)">
+    <b class="dn">Conta real ativa.</b> <span class="note">As ordens enviadas utilizam dinheiro real. Verifica os teus limites em Definições.</span>
+  </div>
+  <div class="glass wide" id="warn2" hidden style="border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.07)">
+    <b style="color:var(--warn)">Modo de teste local:</b> <span class="note">sem login, acessível apenas neste computador. Não publiques assim na internet.</span>
+  </div>
+
+  <section class="v act" id="v0">
+    <div class="glass">
+      <div class="sub">Capital (equity)</div>
+      <h1 id="eq">–</h1>
+      <div class="sub" id="why">A ligar…</div>
+      <div class="grid" style="margin-top:16px">
+        <div class="stat-box"><div class="k">Posições abertas</div><div class="n" id="np">0</div></div>
+        <div class="stat-box"><div class="k">Ordens</div><div class="n" id="oe">–</div></div>
+        <div class="stat-box"><div class="k">Resultado registado</div><div class="n" id="tp">–</div></div>
+        <div class="stat-box"><div class="k">Taxa de acerto</div><div class="n" id="wr">–</div></div>
+      </div>
+      <div class="row"><button class="b1" id="bs">Iniciar bot</button><button class="b2" id="bp">Pausar</button></div>
+      <div class="row"><button class="b3" id="ba">Parar tudo (emergência)</button></div>
+      <p class="note" id="msg" style="margin:12px 0 0"></p>
+    </div>
+
+    <div class="glass">
+      <h2><span>Última análise</span><span class="pill" id="agentsBadge">IA: –</span></h2>
+      <div class="sub" id="sc">Sem análises ainda</div>
+      <div class="bar"><i id="scb"></i></div>
+      <div id="votes" style="margin-top:10px"></div>
+      <div id="sim"></div>
+    </div>
+
+    <div class="glass wide"><h2>Posições abertas</h2><div id="pos"><div class="note">Nenhuma posição aberta.</div></div></div>
+    <div class="glass wide"><h2>Resultados por período</h2><div id="rep"><div class="note">Sem dados.</div></div></div>
+
+    <div class="glass wide" id="chcard">
+      <div class="row" style="margin-top:0;align-items:center">
+        <h2 style="margin:0;flex:1"><span>Gráfico ao vivo</span></h2>
+        <span class="pill" id="chqual">Dados: –</span>
+        <select id="chs" style="flex:1;max-width:190px;padding:9px 12px"></select>
+      </div>
+      <div id="chart" style="height:330px;margin-top:10px"></div>
+      <div id="chinfo" class="note" style="margin-top:8px"></div>
+      <div class="note" style="font-size:11px;margin-top:4px">
+        Roxo: EMA 9 · Azul: EMA 21 · Cinzento: Bandas de Bollinger. Gráfico:
+        <a style="color:var(--acc)" href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="v" id="v1">
+    <div class="glass wide">
+      <h2>Operações</h2>
+      <div class="chips" id="trdf">
+        <button class="chip act" data-f="all">Todas</button>
+        <button class="chip" data-f="open">Abertas</button>
+        <button class="chip" data-f="win">Lucro</button>
+        <button class="chip" data-f="loss">Prejuízo</button>
+      </div>
+      <div id="trd" style="margin-top:6px"><div class="note">Ainda sem operações.</div></div>
+    </div>
+  </section>
+
+  <section class="v" id="v2">
+    <div class="glass">
+      <h2>Decisões recentes</h2>
+      <div class="chips" id="decf">
+        <button class="chip act" data-f="all">Todas</button>
+        <button class="chip" data-f="entrou">Entrou</button>
+        <button class="chip" data-f="nao_entrou">Não entrou</button>
+        <button class="chip" data-f="falhou">Falhou</button>
+      </div>
+      <div id="dec" style="margin-top:4px"></div>
+    </div>
+
+    <div class="glass">
+      <h2>Memória do bot</h2><div id="les"><div class="note">Ainda sem lições.</div></div>
+      <h2 style="margin-top:18px">Eventos de risco</h2><div id="rsk"></div>
+    </div>
+
+    <div class="glass wide">
+      <h2>Backtest &amp; Walk-forward</h2>
+      <p class="note" style="margin:0">Repete a estratégia com as definições atuais sobre velas passadas. Tem custos estimados e não inclui slippage; o passado não garante o futuro.</p>
+      <div class="grid" style="margin-top:4px">
+        <div><label for="bs1">Gráfico</label><input id="bs1" placeholder="XAUUSD / frxXAUUSD"></div>
+        <div><label for="bn">Nº de velas (300 a 5000)</label><input id="bn" value="2000" inputmode="numeric"></div>
+      </div>
+      <div class="row"><button class="b1" id="bt">Correr backtest</button><button class="b2" id="wf">Walk-forward</button></div>
+      <div id="btr" style="margin-top:12px"></div>
+    </div>
+
+    <div class="glass wide"><h2>Pontuação dos agentes</h2><p class="note" style="margin:0">Compara o voto de cada agente com o resultado sombra de cada entrada (incluindo as vetadas).</p><div id="ags" style="margin-top:8px"></div></div>
+    <div class="glass wide"><h2>Comité de agentes</h2><p class="note" style="margin:0">Antes de cada entrada, seis agentes de IA dão parecer e um árbitro pode vetar.</p><div id="cmt" style="margin-top:8px"></div></div>
+
+    <div class="glass wide">
+      <h2><span>Notícias</span><button class="b2" id="nwsBtn" style="flex:none;padding:6px 12px;font-size:12px">Estado das fontes</button></h2>
+      <p class="note" style="margin:0">O que o agente de notícias vê, com a fonte original. Só notícias oficiais de alto impacto pausam as entradas.</p>
+      <div id="nwss" style="margin-top:8px" hidden></div>
+      <div id="nws" style="margin-top:8px"></div>
+    </div>
+
+    <div class="glass wide">
+      <h2>Previsões e deriva</h2>
+      <p class="note" style="margin:0">Compara o valor esperado de cada entrada com o resultado real, em R.</p>
+      <div id="drf" style="margin-top:8px"></div>
+      <button class="b2" id="drr" style="margin-top:10px;width:100%">Aceitar e repor</button>
+    </div>
+
+    <div class="glass wide"><h2>Sinais e perdas</h2><p class="note" style="margin:0">Que sinais acertam e que gráficos rendem, com base nas operações fechadas.</p><div id="sig" style="margin-top:8px"></div></div>
+  </section>
+
+  <section class="v" id="v3">
+    <div class="glass wide">
+      <h2>Analista de IA</h2>
+      <p class="note" style="margin:0">Analisa as tuas operações e decisões e lembra-se das conversas. Só aconselha: não envia ordens nem muda limites.</p>
+      <div id="chat" style="margin-top:12px;max-height:420px;overflow-y:auto;padding-right:4px"></div>
+      <label for="q">Pergunta</label>
+      <textarea id="q" placeholder="Porque perdi ontem? Que padrão se repete nas perdas?"></textarea>
+      <div class="row wrap"><button class="b1" id="qa">Perguntar</button><button class="b2" id="qr">Rever operações</button><button class="b2" id="qb">Briefing do mercado</button></div>
+      <p class="note" id="aim" style="margin:12px 0 0;white-space:pre-wrap"></p>
+    </div>
+  </section>
+
+  <section class="v" id="v4">
+    <div class="glass" id="acc">
+      <h2>Conta MetaTrader</h2>
+      <p class="note" style="margin:0">A palavra-passe fica só na memória do servidor e não é guardada. Pausa o bot antes de trocar de conta.</p>
+      <label for="al">Número da conta</label><input id="al" inputmode="numeric">
+      <label for="ap">Palavra-passe</label><input id="ap" type="password" autocomplete="off">
+      <label for="as">Servidor da corretora</label><input id="as">
+      <div class="row"><button class="b1" id="ac">Ligar conta</button></div>
+      <p class="note" id="am" style="margin:12px 0 0"></p>
+    </div>
+
+    <div class="glass">
+      <h2>Definições do bot</h2>
+      <p class="note" style="margin:0">Os limites são teus. Alterações de risco pedem confirmação escrita. Cada ordem leva sempre stop loss.</p>
+      <label for="sq">Procurar símbolo na corretora (ex.: xau, eur, gold)</label>
+      <input id="sq" autocomplete="off" placeholder="Escreve pelo menos 2 letras…">
+      <div id="sr" style="margin-bottom:6px"></div>
+      <div id="sf"></div>
+      <div class="row"><button class="b1" id="ss">Guardar definições</button></div>
+      <p class="note" id="sm" style="margin:12px 0 0"></p>
+    </div>
+
+    <div class="glass wide">
+      <h2>Ferramentas e segurança</h2>
+      <div class="row wrap" style="margin-top:8px">
+        <button class="b2" id="dg">Testar ligação</button><button class="b2" id="rp">Repor pico de capital</button>
+        <button class="b2" id="bk">Guardar cópia da memória</button><button class="b2" id="dlb">Descarregar cópia</button>
+        <button class="b2" id="tf">Gerar chave 2FA</button><button class="b2" id="sup">Copiar relatório suporte</button>
+        <button class="b3" id="out">Sair da sessão</button>
+      </div>
+      <div id="bm" class="note" style="margin:12px 0 0"></div>
+    </div>
+  </section>
+
+  <section class="v" id="v5">
+    <div class="glass wide">
+      <h2>Sala de estratégia</h2>
+      <p class="note" style="margin:0">Reunião real do comité sobre o último candidato a entrada. Só mostra o que aconteceu: o comité só reúne quando o motor aprova um candidato. Preços: reais (corretora). Notícias: reais (títulos RSS públicos). Simulação: estimativa estatística, não previsão.</p>
+      <div id="salaSel" style="margin-top:12px"></div>
+      <div id="salaBanner"></div>
+      <div class="agrid" id="salaAg"></div>
+      <div class="row"><button class="b2" id="salaReplay">Repetir a reunião passo a passo</button></div>
+      <div id="salaEv" style="margin-top:12px"></div>
+    </div>
+    <div class="glass wide">
+      <h2>Ciclos sem reunião</h2>
+      <p class="note" style="margin:0">Análises que terminaram antes do comité: ESPERAR (evidência insuficiente) ou REJEITAR (risco ou dados).</p>
+      <div id="salaSkip" style="margin-top:8px"></div>
+    </div>
+  </section>
+</main>
+
+<nav id="nav" aria-label="Navegação"></nav>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fm=n=>(n<0?'-':'+')+Math.abs(n).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fb=n=>Number(n).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const hr=t=>new Date(t*1000).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const NM={tendencia:'Tendência',momentum:'Momentum',rutura:'Rutura',niveis:'Níveis',estatistico:'Estatístico'};
+const AC={nao_entrou:'Não entrou',simulado:'Ordens desligadas',entrou:'Entrou',falhou:'Falhou'};
+const BR={deriv:'Deriv',metaapi:'MetaApi',mt5:'MT5'};
+let B='',S='',timer=null,mode='',ACCT='',TRDF='all',DECF='all',toastT=null;
+
+const icons=['M4 11l8-7 8 7v9H4z','M4 19V5M4 19h16M8 15l3-4 3 2 4-6','M5 5h14M5 12h14M5 19h9','M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z','M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6','M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'];
+const names=['Painel','Operações','Registo','IA','Definições','Sala'];
+$('#nav').innerHTML=names.map((n,i)=>`<button data-i="${i}" class="${i?'':'act'}"><svg viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>${n}</button>`).join('');
+$('#nav').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('act',x===b));
+  document.querySelectorAll('.v').forEach((v,i)=>v.classList.toggle('act',i==b.dataset.i));
+  if(b.dataset.i==3)loadChat();
+  if(b.dataset.i==4)loadSettings();
+  if(b.dataset.i==5)renderSala();
+};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+function animNum(el,target,fmt){
+  if(target==null||Number.isNaN(Number(target))){el.textContent='–';el._v=null;return}
+  const to=Number(target),from=el._v;
+  if(from==null||from===to){el._v=to;el.textContent=fmt(to);return}
+  const t0=performance.now(),dur=420;
+  const tick=now=>{const p=Math.min(1,(now-t0)/dur),ease=1-Math.pow(1-p,3);el.textContent=fmt(from+(to-from)*ease);if(p<1)requestAnimationFrame(tick);else el._v=to};
+  requestAnimationFrame(tick);
+}
+
+$('#iu').value=location.protocol.startsWith('http')?location.origin:'http://127.0.0.1:8000';
+$('#eye').onclick=()=>{const i=$('#it');i.type=i.type==='password'?'text':'password'};
+
+async function api(p,o={}){
+  const r=await fetch(B+p,{...o,headers:{'Content-Type':'application/json','Authorization':'Bearer '+S,...(ACCT?{'X-Account':ACCT}:{})}});
+  if(!r.ok){
+    let d='';try{d=(await r.json()).detail}catch(e){}
+    if(r.status===401&&p!=='/login')leave('Sessão terminada. Entra outra vez.');
+    const er=new Error(typeof d==='string'&&d?d:('erro '+r.status));er.status=r.status;throw er;
+  }
+  return r.json();
+}
+function safeUrl(u){try{const x=new URL(u),local=['localhost','127.0.0.1','[::1]'].includes(x.hostname);if(x.protocol==='https:'||(x.protocol==='http:'&&local))return x.origin}catch(e){}return null}
+function leave(m){ACCT='';clearInterval(timer);try{sessionStorage.removeItem('velas')}catch(e){}S='';$('#it').value='';$('#ic').value='';$('#err').textContent=m||'';$('#login').classList.remove('hide')}
+function enter(){$('#login').classList.add('hide');loadAccounts();refresh();loadChartSyms();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refresh()},3000)}
+
+async function doLogin(){
+  const u=safeUrl($('#iu').value.trim()),er=$('#err'),card=$('#loginCard'),btn=$('#go');
+  er.textContent='';card.classList.remove('shake');
+  if(!u){er.textContent='Usa um endereço https:// (ou http://127.0.0.1 no mesmo computador).';card.classList.add('shake');return}
+  B=u;btn.disabled=true;btn.textContent='A entrar…';
+  try{
+    const r=await fetch(B+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:$('#it').value.trim(),code:$('#ic').value.trim()})});
+    if(!r.ok){let d='';try{d=(await r.json()).detail}catch(e){}throw new Error(d||('erro '+r.status))}
+    S=(await r.json()).session;try{sessionStorage.setItem('velas',JSON.stringify({u:B,s:S}))}catch(e){}
+    $('#it').value='';$('#ic').value='';enter();
+  }catch(e){er.textContent='Não consegui entrar ('+e.message+'). Confirma o endereço, o token e o código 2FA.';card.classList.add('shake')}
+  finally{btn.disabled=false;btn.textContent='Entrar no painel'}
+}
+$('#go').onclick=doLogin;
+['#iu','#it','#ic'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()}));
+
+try{const s=JSON.parse(sessionStorage.getItem('velas')||'null');if(s){B=s.u;S=s.s;$('#iu').value=B;api('/status').then(enter).catch(()=>leave(''))}}catch(e){}
+$('#out').onclick=()=>leave('');
+(async()=>{try{const u=safeUrl($('#iu').value.trim());if(!u)return;const r=await fetch(u+'/auth-info');if(!r.ok)return;const a=await r.json();if(a.auth===false){B=u;S='teste';$('#login').classList.add('hide');$('#warn2').hidden=false;enter()}}catch(e){}})();
+
+const sj=s=>{try{return JSON.parse(s||'{}')}catch(e){return{}}};
+
+function pos(ps){
+  $('#pos').innerHTML=ps&&ps.length?ps.map(p=>`<div class="li"><div><b>${p.d>0?'Compra':'Venda'} ${esc(p.symbol)}</b> · ${p.lots}<small>entrada ${p.entry} · stop ${p.sl||'–'} · alvo ${p.tp||'–'}</small></div><div style="text-align:right"><b class="${(p.profit||0)>=0?'up':'dn'}">${p.profit==null?'':fm(p.profit)}</b><br><button class="b3" style="padding:6px 12px;font-size:12px;margin-top:6px;flex:none" data-t="${esc(p.ticket)}">Fechar</button></div></div>`).join(''):'<div class="note">Nenhuma posição aberta.</div>';
+}
+$('#pos').onclick=async e=>{const b=e.target.closest('button[data-t]');if(!b||!confirm('Fechar esta posição?'))return;try{await api('/positions/close',{method:'POST',body:JSON.stringify({ticket:b.dataset.t})});toast('Posição fechada.');refresh()}catch(er){$('#msg').textContent=er.message}};
+
+function rep(r){
+  if(!r)return;
+  const f=x=>`<div class="stat-box"><div class="k">${x[0]}</div><div class="n ${x[1].pnl>=0?'up':'dn'}">${x[1].n?fm(x[1].pnl):'–'}</div><div class="k">${x[1].n} oper. · ${x[1].n?Math.round(x[1].wins/x[1].n*100)+'%':'–'}</div></div>`;
+  $('#rep').innerHTML='<div class="grid" style="grid-template-columns:repeat(3,1fr)">'+[['Hoje',r.hoje],['7 dias',r.sete],['30 dias',r.trinta]].map(f).join('')+'</div>';
+}
+
+function renderTrades(t){
+  const list=(t||[]).filter(x=>TRDF==='all'||(TRDF==='open'&&x.profit==null)||(TRDF==='win'&&x.profit>0)||(TRDF==='loss'&&x.profit!=null&&x.profit<=0));
+  $('#trd').innerHTML=list.length?list.map(x=>`<div class="li"><div><b class="${x.direction>0?'up':'dn'}">${x.direction>0?'Compra':'Venda'}</b> ${esc(x.symbol)} · ${x.lots}<small>${esc(x.reason||'')} · ${hr(x.ts)}</small></div>${x.profit==null?'<span class="pill">aberta</span>':`<b class="${x.profit>=0?'up':'dn'}">${fm(x.profit)}</b>`}</div>`).join(''):'<div class="note">Sem operações neste filtro.</div>';
+}
+$('#trdf').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;TRDF=b.dataset.f;document.querySelectorAll('#trdf button').forEach(x=>x.classList.toggle('act',x===b));if(window.SD)renderTrades(window.SD.t)};
+
+function renderDecisions(d){
+  const list=(d||[]).filter(x=>DECF==='all'||x.action===DECF);
+  $('#dec').innerHTML=list.length?list.map(x=>`<div class="li"><div><b>${AC[x.action]||esc(x.action)}</b><small>${esc(x.reason)}</small></div><span class="k" style="white-space:nowrap">${hr(x.ts)}</span></div>`).join(''):'<div class="note">Sem decisões neste filtro.</div>';
+}
+$('#decf').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;DECF=b.dataset.f;document.querySelectorAll('#decf button').forEach(x=>x.classList.toggle('act',x===b));if(window.SD)renderDecisions(window.SD.d)};
+
+function drawCurve(curva){
+  if(!curva||curva.length<2)return '';
+  const mn=Math.min(0,...curva),mx=Math.max(0,...curva),span=(mx-mn)||1,w=460,h=100,pad=6;
+  const pts=curva.map((v,i)=>`${(i/(curva.length-1))*w},${pad+(1-(v-mn)/span)*(h-2*pad)}`).join(' ');
+  const y0=pad+(1-(0-mn)/span)*(h-2*pad),col=curva[curva.length-1]>=0?'#4ade80':'#f87171';
+  return `<div class="curve-wrap"><div class="k" style="margin-bottom:6px">Curva acumulada (R)</div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line x1="0" y1="${y0}" x2="${w}" y2="${y0}" stroke="rgba(255,255,255,.15)" stroke-dasharray="4 4"/><polyline fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/></svg></div>`;
+}
+
+$('#bt').onclick=async()=>{
+  const g=$('#btr'),sy=$('#bs1').value.trim();if(!sy){g.textContent='Escreve o gráfico (ex.: XAUUSD ou frxXAUUSD).';return}
+  g.textContent='A simular backtest… pode demorar alguns segundos.';
+  try{
+    const r=await api('/backtest',{method:'POST',body:JSON.stringify({symbol:sy,bars:Number($('#bn').value)||2000})});
+    g.innerHTML=`<div class="grid"><div class="stat-box"><div class="k">Operações</div><div class="n">${r.operacoes}</div></div><div class="stat-box"><div class="k">Taxa de acerto</div><div class="n">${r.acerto==null?'–':Math.round(r.acerto*100)+'%'}</div></div><div class="stat-box"><div class="k">Total (R)</div><div class="n ${r.r_total>=0?'up':'dn'}">${r.r_total}</div></div><div class="stat-box"><div class="k">Drawdown (R)</div><div class="n">${r.drawdown_r}</div></div><div class="stat-box"><div class="k">Profit factor</div><div class="n">${r.profit_factor==null?'–':r.profit_factor.toFixed(2)}</div></div><div class="stat-box"><div class="k">Velas</div><div class="n">${r.barras}</div></div></div>${drawCurve(r.curva)}<p class="note" style="margin:12px 0 0">${esc(r.aviso)}</p>`;
+  }catch(e){g.textContent=e.message}
+};
+
+$('#wf').onclick=async()=>{
+  const g=$('#btr'),sy=$('#bs1').value.trim();if(!sy){g.textContent='Escreve o gráfico (ex.: XAUUSD ou frxXAUUSD).';return}
+  g.textContent='A calcular a validação walk-forward… pode demorar um minuto.';
+  try{
+    const r=await api('/walkforward',{method:'POST',body:JSON.stringify({symbol:sy,bars:Number($('#bn').value)||2000})}),o=r.fora_da_amostra;
+    g.innerHTML=`<div class="k">Fora da amostra (conta só isto)</div><div class="grid" style="margin-top:6px"><div class="stat-box"><div class="k">Operações</div><div class="n">${o.operacoes}</div></div><div class="stat-box"><div class="k">Acerto</div><div class="n">${o.acerto==null?'–':Math.round(o.acerto*100)+'%'}</div></div><div class="stat-box"><div class="k">Total (R)</div><div class="n ${o.r_total>=0?'up':'dn'}">${o.r_total}</div></div><div class="stat-box"><div class="k">Drawdown (R)</div><div class="n">${o.drawdown_r}</div></div></div>${drawCurve(o.curva)}<div class="k" style="margin-top:12px">Por dobra</div>`+r.dobras.map(d=>`<div class="li"><div>Dobra ${d.dobra}<small>limiar escolhido ${d.escolhido} · ${d.trades_teste} operações</small></div><b class="${d.r_teste>=0?'up':'dn'}">${d.r_teste} R</b></div>`).join('')+`<div class="k" style="margin-top:10px">Sensibilidade ao limiar</div>`+r.sensibilidade.map(s=>`<div class="li"><div>Consenso ≥ ${s.consensus_min}<small>${s.r_por_dobra.join(' · ')}</small></div><b class="${s.r_total>=0?'up':'dn'}">${s.r_total} R</b></div>`).join('')+`<p class="note" style="margin:12px 0 0">${esc(r.aviso)}</p>`;
+  }catch(e){g.textContent=e.message}
+};
+
+async function loadAgs(){
+  try{
+    const a=await api('/agentes'),f=x=>x==null?'–':x.toFixed(2);
+    $('#ags').innerHTML=(a.agentes.length?a.agentes.map(x=>`<div class="li"><div style="flex:1"><b>${esc(x.agente)}</b><small>${x.votos} votos · acerto ${Math.round(x.acerto*100)}% · peso ${x.peso.toFixed(2)}${x.nota?' · '+esc(x.nota):''}</small><div class="bar" style="height:5px;margin-top:6px"><i style="width:${Math.round(x.acerto*100)}%"></i></div></div></div>`).join(''):'<div class="note">Ainda sem votos resolvidos.</div>')+`<div class="li"><div>Entradas aprovadas<small>${a.aprovadas.n} resolvidas</small></div><b>${f(a.aprovadas.r_medio)} R</b></div><div class="li"><div>Entradas vetadas<small>${a.vetadas.n} resolvidas</small></div><b>${f(a.vetadas.r_medio)} R</b></div><div class="note" style="margin-top:8px">${esc(a.nota)}</div>`;
+  }catch(e){}
+}
+
+function sig(g){
+  if(!g)return;
+  const m=g.modulos.map(x=>`<div class="li"><div>${NM[x.modulo]||esc(x.modulo)}<small>${x.agree} votos · acerto ${x.taxa_acerto==null?'–':Math.round(x.taxa_acerto*100)+'%'}${x.nota?' · '+esc(x.nota):''}</small></div></div>`).join('');
+  const y=g.simbolos.map(x=>`<div class="li"><div>${esc(x.simbolo)}<small>${x.n} operações · acerto ${Math.round(x.taxa_acerto*100)}%</small></div><b class="${x.pnl>=0?'up':'dn'}">${fm(x.pnl)}</b></div>`).join('');
+  const c=Object.entries(g.causas).map(([k,v])=>`${esc(k)}: ${v}`).join(' · ');
+  $('#sig').innerHTML=(m||y)?`<div class="k">Por sinal</div>${m}<div class="k" style="margin-top:12px">Por gráfico</div>${y}${c?`<div class="note" style="margin-top:10px">Causas: ${c}</div>`:''}`:'<div class="note">Ainda sem operações fechadas.</div>';
+}
+
+function comm(c,s){
+  const o=$('#cmt');if(!o)return;
+  const st=s&&s.agents,head=st==='veto'?'':'<div class="note">Desligado: põe ANTHROPIC_API_KEY no servidor e AGENTS_MODE=veto.</div>';
+  o.innerHTML=head+((c&&c.length)?c.map(x=>{const ag=sj(x.agents);return `<details style="padding:10px 0;border-top:1px solid rgba(255,255,255,.08)"><summary style="cursor:pointer">${esc(x.symbol)} ${x.direction>0?'compra':'venda'}: <b class="${x.decision==='entrar'?'up':'dn'}">${x.decision==='entrar'?'aprovada':'vetada'}</b> · ${hr(x.ts)}<br><small class="k">${esc(x.reason)}</small></summary>${Object.entries(ag).map(([n,tx])=>`<div class="note" style="margin-top:8px"><b>${esc(n)}</b>: ${esc(tx)}</div>`).join('')}</details>`}).join(''):'<div class="note">Ainda sem sessões do comité.</div>');
+}
+
+async function refresh(){
+  try{
+    const[s,d,t,r,l,g,ps,rp,cm]=await Promise.all([api('/status'),api('/decisions?limit=40'),api('/trades?limit=200'),api('/risk-events?limit=30'),api('/lessons?limit=30'),api('/signals'),api('/positions'),api('/report'),api('/committee?limit=8')]);
+    render(s,d,t,r,l,g,ps,rp,cm);
+  }catch(e){$('#st').className='pill off';$('#st').innerHTML='<i class="pulse"></i><span>sem ligação</span>';$('#why').textContent=e.message}
+}
+
+function render(s,d,t,r,l,g,ps,rp,cm){
+  window.SD={s,d,t,r,ps,cm};
+  if($('#v5').classList.contains('act'))setTimeout(renderSala,0);
+  if(Date.now()-(window._lc||0)>15000){window._lc=Date.now();loadChart()}
+  if(Date.now()-(window._ld||0)>10000){window._ld=Date.now();loadDrift();loadAgs()}
+  if(Date.now()-(window._ln||0)>60000){window._ln=Date.now();loadNews()}
+  sig(g);comm(cm,s);pos(ps);rep(rp);$('#acc').hidden=s.broker!=='mt5';
+  const b=s.bot||{},m=s.mt5||{},br=BR[s.broker]||s.broker||'corretora';
+  mode=b.mode||(m.account&&m.account.mode)||'';
+  $('#mode').textContent=mode?('Conta '+mode):('Sem '+br);$('#mode').className='pill '+(mode==='real'?'off':'');$('#warn').hidden=mode!=='real';
+  const agBadge=$('#agentsBadge');agBadge.textContent='IA: '+(s.agents==='veto'?'Comité ativo':'Desligada');agBadge.className='pill '+(s.agents==='veto'?'on':'');
+  const st=b.state||'parado',stTxt=st==='a operar'?'A operar':st==='suspenso'?'Suspenso':st==='erro'?'Erro':'Parado';
+  $('#st').className='pill '+(st==='a operar'?'on':st==='suspenso'||st==='erro'?'off':'');$('#st').innerHTML=`<i class="pulse"></i><span>${stTxt}</span>`;
+  animNum($('#eq'),b.equity!=null?b.equity:(m.account?m.account.equity:null),fb);
+  $('#why').textContent=st==='suspenso'?'Suspenso: '+b.reason:st==='erro'?b.detail:m.connected?('Ligado à '+br):(br+': '+(m.error||'sem ligação'));
+  $('#np').textContent=b.positions??0;$('#oe').textContent=b.orders_enabled?'ativas':'desligadas';
+  const cl=t.filter(x=>x.profit!=null),pl=cl.reduce((a,x)=>a+x.profit,0);
+  $('#tp').textContent=cl.length?fm(pl):'–';$('#tp').className='n '+(pl>=0?'up':'dn');
+  $('#wr').textContent=cl.length?Math.round(cl.filter(x=>x.profit>0).length/cl.length*100)+'%':'–';
+  $('#bs').disabled=!!s.enabled;$('#bp').disabled=!s.enabled;
+  const last=d[0];
+  if(last){
+    const v=sj(last.votes),sm=sj(last.sim);
+    $('#sc').textContent=`${last.symbol?esc(last.symbol)+' · ':''}Consenso ${Math.round(last.score*100)}% (${last.direction>0?'compra':'venda'})`;
+    $('#scb').style.width=(last.score*100)+'%';
+    $('#votes').innerHTML=Object.entries(v).map(([k,x])=>`<div class="vote"><span>${NM[k]||esc(k)}</span><span class="k">${x>0?'compra':x<0?'venda':'neutro'}</span><i class="dot ${x>0?'l':x<0?'s':''}"></i></div>`).join('');
+    $('#sim').innerHTML=sm.p_target!=null?`<div class="split"><i style="width:${sm.p_target*100}%;background:var(--up)"></i><i style="width:${sm.p_none*100}%;background:rgba(255,255,255,.18)"></i><i style="width:${sm.p_stop*100}%;background:var(--dn)"></i></div><div class="note">Alvo ${(sm.p_target*100).toFixed(1)}% · Stop ${(sm.p_stop*100).toFixed(1)}% · Esperado ${sm.ev>=0?'+':''}${sm.ev.toFixed(2)}R. Simulação, não previsão.</div>`:'';
+  }
+  renderDecisions(d);renderTrades(t);
+  $('#rsk').innerHTML=r.length?r.map(x=>`<div class="li"><div>${esc(x.kind)}<small>${esc(x.detail||'')}</small></div><span class="k">${hr(x.ts)}</span></div>`).join(''):'<div class="note">Sem eventos.</div>';
+  $('#les').innerHTML=l.length?l.map(x=>`<div class="li"><div>${esc(x.note)}<small>${esc(x.cause)} · ${hr(x.ts)}</small></div></div>`).join(''):'<div class="note">Ainda sem lições.</div>';
+}
+
+async function act(p,ok){const g=$('#msg');g.textContent='';try{await api(p,{method:'POST'});g.textContent=ok;toast(ok);refresh()}catch(e){g.textContent='Não foi possível: '+e.message;toast(e.message)}}
+$('#bs').onclick=()=>act('/bot/start','Bot iniciado.');
+$('#bp').onclick=()=>act('/bot/stop','Bot pausado. As posições mantêm o stop.');
+$('#ba').onclick=()=>{if(confirm('Fechar todas as posições e parar o bot?'))act('/bot/panic','Tudo parado.')};
+
+async function loadSettings(){try{const s=await api('/settings');$('#sf').innerHTML=Object.entries(s.meta).map(([k,m])=>{const v=s.values[k];return `<label for="s_${k}">${esc(m.label)}</label><input id="s_${k}" data-k="${k}" value="${esc(Array.isArray(v)?v.join(','):v)}">`}).join('')}catch(e){$('#sm').textContent=e.message}}
+async function save(vals,confirm){try{await api('/settings',{method:'POST',body:JSON.stringify({values:vals,confirm})});$('#sm').textContent='Definições guardadas.';toast('Definições guardadas.');loadSettings();loadChartSyms();refresh()}catch(e){if(e.status===428){const c=prompt(e.message);if(c)return save(vals,c);$('#sm').textContent='Cancelado.'}else $('#sm').textContent=e.message}}
+$('#ss').onclick=()=>{const v={};document.querySelectorAll('#sf input').forEach(i=>v[i.dataset.k]=i.value);save(v,'')};
+$('#ac').onclick=async()=>{const g=$('#am');g.textContent='A ligar…';try{const r=await api('/account/connect',{method:'POST',body:JSON.stringify({login:Number($('#al').value),password:$('#ap').value,server:$('#as').value.trim()})});$('#ap').value='';g.textContent='Ligado: conta '+r.account.mode+' '+r.account.login+'.';toast('Conta ligada.');refresh()}catch(e){g.textContent=e.message}};
+
+let sqT;
+$('#sq').oninput=()=>{clearTimeout(sqT);sqT=setTimeout(async()=>{const q=$('#sq').value.trim(),o=$('#sr');if(q.length<2){o.innerHTML='';return}try{const r=await api('/symbols?q='+encodeURIComponent(q));o.innerHTML=r.length?r.map(n=>`<div class="li"><div>${esc(n)}</div><button class="b2" style="flex:0;padding:6px 14px" data-n="${esc(n)}">Usar</button></div>`).join(''):'<div class="note">Nenhum símbolo encontrado.</div>'}catch(e){o.textContent=e.message}},350)};
+$('#sr').onclick=e=>{const b=e.target.closest('button[data-n]'),f=$('#s_symbols');if(!b||!f)return;const c=f.value.split(',').map(x=>x.trim()).filter(Boolean);if(!c.includes(b.dataset.n))c.push(b.dataset.n);f.value=c.join(',');toast(b.dataset.n+' adicionado')};
+
+$('#rp').onclick=async()=>{if(!confirm('Repor o pico de capital para o capital atual?'))return;try{const r=await api('/risk/reset-peak',{method:'POST'});$('#bm').textContent='Pico de capital reposto: '+fb(r.peak);toast('Pico reposto.')}catch(e){$('#bm').textContent=e.message}};
+$('#bk').onclick=async()=>{try{const r=await api('/backup',{method:'POST'});$('#bm').textContent='Cópia guardada no servidor: '+r.file;toast('Cópia guardada.')}catch(e){$('#bm').textContent=e.message}};
+$('#tf').onclick=async()=>{try{const r=await api('/auth/new-totp',{method:'POST'});$('#bm').innerHTML='Chave 2FA: <b>'+esc(r.secret)+'</b><br>Adiciona-a na app Autenticador e põe-na em TOTP_SECRET no servidor. <a style="color:var(--acc)" href="'+esc(r.uri)+'">Abrir no Autenticador</a>'}catch(e){$('#bm').textContent=e.message}};
+$('#dg').onclick=async()=>{const o=$('#bm');o.textContent='A testar a ligação (só leitura, não compra nada)…';try{const r=await api('/diagnostico');o.innerHTML=r.map(x=>`<div class="diag-item"><span class="vt ${x.ok?'e':'n'}">${x.ok?'OK':'FALHA'}</span><div><b>${esc(x.passo)}</b><br><span class="note">${esc(x.detalhe)}</span></div></div>`).join('')}catch(e){o.textContent=e.message}};
+$('#sup').onclick=async()=>{try{const r=await api('/suporte');try{await navigator.clipboard.writeText(r.texto);$('#bm').textContent='Relatório copiado.';toast('Relatório copiado.')}catch(e){$('#bm').style.whiteSpace='pre-wrap';$('#bm').textContent=r.texto}}catch(e){$('#bm').textContent=e.message}};
+$('#dlb').onclick=async()=>{try{const r=await fetch(B+'/backup/download',{headers:{'Authorization':'Bearer '+S,...(ACCT?{'X-Account':ACCT}:{})}});if(!r.ok)throw new Error('erro '+r.status);const b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='velas-copia.db';a.click();toast('Download iniciado.')}catch(e){$('#bm').textContent=e.message}};
+
+async function loadAccounts(){try{const a=await api('/accounts'),s=$('#acsel');if(a.length<2){s.hidden=true;return}s.innerHTML=a.map(x=>`<option value="${esc(x.id)}"${x.id===(ACCT||'principal')?' selected':''}>${esc(x.id)}${x.mode?' · '+esc(x.mode):''}</option>`).join('');s.hidden=false}catch(e){}}
+$('#acsel').onchange=e=>{ACCT=e.target.value==='principal'?'':e.target.value;window._ld=0;window._ln=0;window._lc=0;$('#chart')._fit=0;refresh();loadChartSyms()};
+
+async function loadNews(){try{const n=await api('/news');$('#nws').innerHTML=n.length?n.map(x=>`<div class="li"><div>${x.url&&/^https?:\/\//i.test(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--ink)">${esc(x.titulo)}</a>`:esc(x.titulo)}<small>${esc(x.fonte)}${x.oficial?' · oficial':''}${x.minutos!=null?' · há '+x.minutos+' min':''}${x.categoria?' · '+esc(x.categoria):''}</small></div><span class="vt ${x.impacto==='alto'?'n':x.impacto==='médio'?'z':''}">${esc(x.impacto)}</span></div>`).join(''):'<div class="note">Sem notícias de momento.</div>'}catch(e){$('#nws').textContent=e.message}}
+$('#nwsBtn').onclick=async()=>{const box=$('#nwss');if(!box.hidden){box.hidden=true;return}box.hidden=false;box.textContent='A verificar fontes…';try{const fs=await api('/news/fontes');box.innerHTML=fs.length?fs.map(x=>`<div class="diag-item"><span class="vt ${x.ok?'e':'n'}">${x.ok?'OK':'ERRO'}</span><div><b>${esc(x.fonte)}</b> (${x.n} títulos)<br><span class="note">${esc(x.erro||x.url)}</span></div></div>`).join(''):'<div class="note">Sem registo de fontes ainda.</div>'}catch(e){box.textContent=e.message}};
+
+async function loadDrift(){try{const d=await api('/drift');$('#drf').innerHTML=`<div class="li"><div>Operações avaliadas<small>desde a última reposição</small></div><b>${d.n}</b></div><div class="li"><div>Previsto / realizado<small>R por operação</small></div><b>${d.previsto_r==null?'–':d.previsto_r.toFixed(2)} / ${d.realizado_r==null?'–':d.realizado_r.toFixed(2)}</b></div><div class="note" style="margin-top:8px;${d.deriva?'color:var(--dn)':''}">${esc(d.mensagem)}</div>`}catch(e){}}
+$('#drr').onclick=async()=>{try{await api('/drift/reset',{method:'POST'});toast('Deriva aceite e reposta.');loadDrift()}catch(e){$('#drf').textContent=e.message}};
+
+let CH=null,CS=null,CL={},PL=[];
+function initChart(){
+  if(CH)return true;const L=window.LightweightCharts;if(!L)return false;
+  CH=L.createChart($('#chart'),{height:330,layout:{background:{type:'solid',color:'transparent'},textColor:'#f6eff9'},grid:{vertLines:{color:'rgba(255,255,255,.05)'},horzLines:{color:'rgba(255,255,255,.05)'}},timeScale:{timeVisible:true,secondsVisible:false,borderColor:'rgba(255,255,255,.12)'},rightPriceScale:{borderColor:'rgba(255,255,255,.12)'}});
+  CS=CH.addCandlestickSeries({upColor:'#4ade80',downColor:'#f87171',borderVisible:false,wickUpColor:'#4ade80',wickDownColor:'#f87171'});
+  const ln=c=>CH.addLineSeries({color:c,lineWidth:1.3,priceLineVisible:false,lastValueVisible:false});
+  CL={e9:ln('#b480ff'),e21:ln('#60a5fa'),bu:ln('rgba(246,239,249,.32)'),bl:ln('rgba(246,239,249,.32)')};
+  try{new ResizeObserver(()=>CH.applyOptions({width:$('#chart').clientWidth})).observe($('#chart'))}catch(e){}
+  return true;
+}
+async function loadChartSyms(){try{const s=await api('/settings'),syms=s.values.symbols||[];$('#chs').innerHTML=syms.map(x=>`<option>${esc(x)}</option>`).join('');if(!$('#bs1').value&&syms[0])$('#bs1').value=syms[0];loadChart()}catch(e){}}
+async function loadChart(){
+  const s=$('#chs').value;if(!s)return;
+  if(!initChart()){$('#chinfo').textContent='Gráfico indisponível: a biblioteca não carregou (precisa de internet).';return}
+  try{
+    const[d,q]=await Promise.all([api('/chart?symbol='+encodeURIComponent(s)),api('/qualidade?symbol='+encodeURIComponent(s)).catch(()=>null)]);
+    CS.setData(d.candles);CL.e9.setData(d.ema9);CL.e21.setData(d.ema21);CL.bu.setData(d.bb_upper);CL.bl.setData(d.bb_lower);CS.setMarkers(d.markers);
+    PL.forEach(l=>CS.removePriceLine(l));PL=d.levels.map(l=>CS.createPriceLine({price:l.price,color:l.color,lineWidth:1,lineStyle:2,axisLabelVisible:true,title:l.title}));
+    if(!$('#chart')._fit){CH.timeScale().fitContent();$('#chart')._fit=1}
+    $('#chinfo').textContent=`${d.symbol} · ${d.tf} · RSI ${d.rsi==null?'–':d.rsi.toFixed(0)} · ${d.candles.length} velas · ${d.armazenadas} guardadas na memória`;
+    const qp=$('#chqual');
+    if(q){qp.className='pill '+(q.ok?(q.warnings&&q.warnings.length?'warn':'on'):'off');qp.textContent=q.ok?(q.warnings&&q.warnings.length?'Dados: aviso':'Dados: OK'):'Dados: suspenso';qp.title=[...(q.issues||[]),...(q.warnings||[])].join(' | ')||'Dados verificados'}
+  }catch(e){$('#chinfo').textContent=e.message}
+}
+$('#chs').onchange=()=>{$('#chart')._fit=0;loadChart()};
+
+async function loadChat(){try{const h=await api('/ai/history'),c=$('#chat');c.innerHTML=h.length?h.map(x=>`<div class="msg ${x.role==='user'?'u':'a'}">${esc(x.content)}</div>`).join(''):'<div class="note">Ainda sem conversa.</div>';c.scrollTop=c.scrollHeight}catch(e){$('#aim').textContent=e.message}}
+async function askAI(){const q=$('#q').value.trim();if(!q)return;$('#aim').textContent='A pensar…';$('#qa').disabled=true;try{await api('/ai/ask',{method:'POST',body:JSON.stringify({question:q})});$('#q').value='';$('#aim').textContent='';await loadChat()}catch(e){$('#aim').textContent=e.message}finally{$('#qa').disabled=false}}
+$('#qa').onclick=askAI;
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askAI()}});
+$('#qr').onclick=async()=>{$('#aim').textContent='A rever operações…';$('#qr').disabled=true;try{const r=await api('/ai/review',{method:'POST'});$('#aim').textContent=r.lessons.length?'Guardei '+r.lessons.length+' lições na memória do bot (separador Registo).':'Sem lições novas.';refresh()}catch(e){$('#aim').textContent=e.message}finally{$('#qr').disabled=false}};
+$('#qb').onclick=async()=>{const o=$('#aim');o.textContent='A preparar o briefing…';$('#qb').disabled=true;try{const r=await api('/briefing',{method:'POST'});o.textContent=r.texto}catch(e){o.textContent=e.message}finally{$('#qb').disabled=false}};
+
+const SALA={i:0,timers:[]};
+const AGS=[{id:'mercado',nome:'Analista de mercado',papel:'Motor de sinais (5 módulos)',src:'motor'},{id:'tecnico',nome:'Analista técnico',papel:'Agente de IA',keys:['técnico']},{id:'fund',nome:'Analista fundamental',papel:'Agentes de notícias e macro',keys:['notícias','macro']},{id:'quant',nome:'Analista quantitativo',papel:'Simulação e agente de memória',keys:['memória'],src:'sim'},{id:'risco',nome:'Gestor de risco',papel:'Agente de IA, pode vetar',keys:['risco']},{id:'cetico',nome:'Advogado do diabo',papel:'Agente cético',keys:['cético']},{id:'arq',nome:'Arquiteto de estratégia',papel:'Árbitro: consolida e decide',src:'arb'},{id:'exec',nome:'Gestor de execução',papel:'Ordens, stop e alvo',src:'exec'}];
+const VT={e:'ENTRAR',n:'NÃO ENTRAR',z:'NEUTRO'};
+function vote(tx){const m=/VOTO:\s*(N[ÃA]O ENTRAR|ENTRAR|NEUTRO)/i.exec(tx||'');if(!m)return null;const v=m[1].toUpperCase();return v==='ENTRAR'?'e':v==='NEUTRO'?'z':'n'}
+const jp=s=>{try{return JSON.parse(s||'{}')}catch(e){return{}}};
+const MOD={tendencia:'Tendência',momentum:'Momentum',rutura:'Rutura',niveis:'Níveis',estatistico:'Estatístico'};
+function skipLabel(r){return /dados n|spread|volatilidade|deriva|limite|perda di|drawdown|sequência/i.test(r)?'REJEITAR':'ESPERAR'}
+function clearSala(){SALA.timers.forEach(clearTimeout);SALA.timers=[]}
+function renderSala(){
+  const D=window.SD;if(!D)return;const cm=D.cm||[],d=D.d||[],t=D.t||[];
+  $('#salaSkip').innerHTML=d.filter(x=>x.action==='nao_entrou').slice(0,8).map(x=>`<div class="li"><div>${esc(x.reason)}<small>${hr(x.ts)}</small></div><span class="vt ${skipLabel(x.reason)==='REJEITAR'?'n':'z'}">${skipLabel(x.reason)}</span></div>`).join('')||'<div class="note">Sem ciclos recentes.</div>';
+  if(!cm.length){$('#salaSel').innerHTML='';$('#salaBanner').innerHTML='<div class="note" style="margin-top:10px">Ainda não houve reuniões. O comité só reúne quando o motor aprova um candidato e a IA está ativa (ANTHROPIC_API_KEY e AGENTS_MODE=veto).</div>';$('#salaAg').innerHTML='';$('#salaEv').innerHTML='';return}
+  if(SALA.i>=cm.length)SALA.i=0;
+  $('#salaSel').innerHTML=`<select id="salaPick">${cm.map((x,i)=>`<option value="${i}" ${i==SALA.i?'selected':''}>${esc(x.symbol)} · ${hr(x.ts)} · ${x.decision==='entrar'?'aprovada':'vetada'}</option>`).join('')}</select>`;
+  $('#salaPick').onchange=e=>{SALA.i=+e.target.value;clearSala();renderSala()};
+  const m=cm[SALA.i],ag=jp(m.agents),ok=m.decision==='entrar',rv=vote(ag['risco']);
+  const out=ok?(m.direction>0?'COMPRAR':'VENDER'):(rv==='n'?'REJEITAR':'ESPERAR');
+  const dec=d.filter(x=>x.symbol===m.symbol&&Math.abs(x.ts-m.ts)<900).sort((a,b)=>Math.abs(a.ts-m.ts)-Math.abs(b.ts-m.ts))[0];
+  const mv=dec?jp(dec.votes):{},sm=dec?jp(dec.sim):{},tr=t.find(x=>x.symbol===m.symbol&&x.ts>=m.ts-60&&x.ts<=m.ts+600),ps=(D.ps||[]).find(x=>x.symbol===m.symbol),arb=ok?'e':'n',against=[];
+  const cards=AGS.map(a=>{
+    let body='',vs=[];
+    if(a.keys)a.keys.forEach(k=>{const tx=ag[k];if(tx!=null){const v=vote(tx);vs.push([k,v]);body+=`<div class="txt">${esc(a.keys.length>1?k+': ':'')}${esc(tx.replace(/VOTO:.*$/i,'').trim())}</div>`}});
+    if(a.src==='motor'){body=Object.entries(mv).map(([k,v])=>`<span class="vt ${v>0?'e':v<0?'n':'z'}">${MOD[k]||esc(k)}</span>`).join('')+(dec?`<div class="txt">Consenso ${Math.round(dec.score*100)}% (${dec.direction>0?'compra':'venda'})</div>`:'')}
+    if(a.src==='sim'&&sm.p_target!=null)body=`<div class="txt" style="-webkit-line-clamp:unset">Alvo ${(sm.p_target*100).toFixed(1)}% · stop ${(sm.p_stop*100).toFixed(1)}% · esperado ${sm.ev>=0?'+':''}${sm.ev.toFixed(2)}R · ${sm.paths} cenários${sm.ms!=null?' em '+sm.ms+' ms':''}</div>`+body;
+    if(a.src==='arb')body=`<div class="txt">${esc(m.reason)}</div>`;
+    if(a.src==='exec')body=`<div class="txt">${tr?`Ordem registada: ${tr.lots} lotes, resultado ${tr.profit==null?'em aberto':(tr.profit>=0?'+':'')+tr.profit.toFixed(2)}.`:(ok?'Aprovada, mas sem ordem registada (pode ter sido recusada: vê Registo).':'Sem ordem: o comité vetou.')}${ps?' Posição aberta neste instrumento.':''}</div>`;
+    vs.forEach(([k,v])=>{if(v&&v!=='z'&&v!==arb)against.push(k)});
+    const chips=vs.map(([k,v])=>v?`<span class="vt ${v}">${a.keys.length>1?esc(k)+': ':''}${VT[v]}</span>`:'').join('');
+    return `<div class="ag ${body||chips?'':'idle'}" data-ag="${a.id}"><b>${esc(a.nome)}</b><small class="k">${esc(a.papel)}</small>${chips}${body||'<div class="txt">Sem dados nesta reunião.</div>'}</div>`;
+  }).join('');
+  const age=Date.now()/1000-m.ts;
+  $('#salaBanner').innerHTML=`<div class="out ${ok?'ok':out==='REJEITAR'?'no':'wt'}">${out}</div><div class="note" style="margin:0">${esc(m.symbol)} · ${hr(m.ts)}${age<120&&SALA.i===0?' · <b>acabou de reunir</b>':''}</div>`;
+  $('#salaAg').innerHTML=cards;
+  document.querySelectorAll('#salaAg .ag').forEach((c,i)=>{c.onclick=()=>c.classList.toggle('open');if(age<120&&SALA.i===0&&!c.classList.contains('idle')){c.style.animationDelay=(i*.22)+'s';c.classList.add('live')}});
+  const n=t.filter(x=>x.profit!=null).length;
+  $('#salaEv').innerHTML=(against.length?`<div class="li"><div>Discordâncias<small>agentes cujo voto difere da decisão</small></div><b class="dn">${against.map(esc).join(', ')}</b></div>`:'<div class="li"><div>Discordâncias<small>nenhum agente votou contra a decisão</small></div><b>nenhuma</b></div>')+`<div class="note" style="margin-top:8px">Limitações: a simulação é uma estimativa estatística, não uma previsão; o histórico tem ${n} operações fechadas (poucas = pouca confiança); as notícias são títulos públicos. Quando a evidência é insuficiente, o resultado é ESPERAR.</div>`;
+}
+$('#salaReplay').onclick=()=>{clearSala();const cs=[...document.querySelectorAll('#salaAg .ag')];if(!cs.length)return;cs.forEach(c=>{c.classList.remove('on','live');c.style.opacity='.35'});cs.forEach((c,i)=>SALA.timers.push(setTimeout(()=>{c.style.opacity='';c.style.animationDelay='0s';c.classList.add('on','live');setTimeout(()=>c.classList.remove('live'),1700)},i*700)))};
+</script>
+</body>
+</html>
